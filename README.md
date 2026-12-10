@@ -34,7 +34,7 @@ Seluruh gambar akan tersimpan di folder `gambar/` dengan resolusi 300 dpi. Sebel
 
 ```
 ├── visualisasi_tubes.py          # kode program utama, satu fungsi untuk setiap gambar
-├── data_analisa_tubes.xlsx  # data hasil survei (sheet "Perhitungan")
+├── data_analisa_tubes.xlsx       # data hasil survei (sheet "Perhitungan")
 ├── requirements.txt              # daftar library Python yang digunakan
 └── gambar/                       # hasil grafik dalam format PNG
 ```
