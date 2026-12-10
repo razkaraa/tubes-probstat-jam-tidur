@@ -194,137 +194,81 @@ def cek_konsistensi(df):
 
 
 # ---------------------------------------------------------------------------
-# 4. Gambar 1 & 2 - Histogram sederhana (BAB II, gaya referensi)
+# 4. Gambar 1-4 - Histogram
 # ---------------------------------------------------------------------------
-CATATAN_KELAS = ("Setiap kelas mencakup batas bawah dan tidak mencakup batas atas "
-                 "(kecuali kelas terakhir), mis. nilai 7,00 masuk kelas 7–8.")
-
-
-def histogram_sederhana(data, bins, judul, label_x, nama_file, sumbu_jam_ticks=None):
+def histogram(data, bins, judul, label_x, nama_file, sumbu_jam_ticks=None, garis=None):
+    """Histogram frekuensi. `garis` berisi daftar (nilai, label, warna, gaya) untuk garis vertikal."""
     fig, ax = plt.subplots(figsize=(8, 5))
-    jumlah, tepi, bar = ax.hist(data, bins=bins, color=BIRU, edgecolor="white", linewidth=1.5)
-    label_frekuensi(ax, jumlah, bar)
-    ax.set_title(judul)
-    ax.set_xlabel(label_x)
-    ax.set_ylabel("Frekuensi (jumlah responden)")
-    ax.set_ylim(0, max(jumlah) * 1.15)
-    if sumbu_jam_ticks is not None:
-        sumbu_jam(ax, sumbu_jam_ticks)
-    else:
-        sumbu_koma(ax, "x")
-    ax.grid(axis="x", visible=False)
-    fig.text(0.99, 0.005, CATATAN_KELAS, ha="right", va="bottom", fontsize=7.5, color="#555")
-    simpan(fig, nama_file)
-
-
-# ---------------------------------------------------------------------------
-# 5. Gambar 3 & 4 - Histogram + ukuran pemusatan & penyebaran (BAB III 3.1)
-# ---------------------------------------------------------------------------
-def histogram_deskriptif(data, bins, judul, label_x, satuan, nama_file,
-                         garis_acuan=None, sumbu_jam_ticks=None):
-    mean, median = data.mean(), data.median()
-    modus, s, s2 = data.mode().iloc[0], data.std(ddof=1), data.var(ddof=1)
-
-    fig, ax = plt.subplots(figsize=(9, 5.5))
     jumlah, _, bar = ax.hist(data, bins=bins, color=BIRU, edgecolor="white", linewidth=1.5, zorder=2)
     label_frekuensi(ax, jumlah, bar)
-    ymax = max(jumlah) * 1.45
-    # pita rata-rata +/- 1 simpangan baku
-    ax.axvspan(mean - s, mean + s, color=ORANYE, alpha=0.15, zorder=1,
-               label=f"x̄ ± s ({koma(mean - s)} hingga {koma(mean + s)})")
-    ax.axvline(mean, color=MERAH, ls="--", lw=2, label=f"Rata-rata = {koma(mean, 4)}", zorder=3)
-    # median, modus, dan garis acuan bisa jatuh di titik yang sama -> digabung dalam satu garis & label
-    garis = [(median, f"Median = {koma(median)}", HIJAU, "-."), (modus, f"Modus = {koma(modus)}", UNGU, ":")]
-    if garis_acuan is not None:
-        garis.append((garis_acuan[0], garis_acuan[1], "black", "-"))
-    sudah = []
-    for nilai, teks, warna, gaya in garis:
-        if any(np.isclose(nilai, v) for v in sudah):
-            continue
-        sama = [t for v, t, _, _ in garis if np.isclose(v, nilai)]
-        ax.axvline(nilai, color=warna, ls=gaya, lw=2.2, zorder=3, label="\n".join(sama))
-        sudah.append(nilai)
-
-    # kotak ringkasan statistik
-    info = (f"n = {len(data)}\n"
-            f"Min = {koma(data.min())} ; Maks = {koma(data.max())}\n"
-            f"Variansi (s²) = {koma(s2, 4)}\n"
-            f"Simpangan baku (s) = {koma(s, 4)} {satuan}")
-    ax.text(0.015, 0.97, info, transform=ax.transAxes, va="top", fontsize=9.5, zorder=10,
-            bbox=dict(boxstyle="round,pad=0.5", fc="white", ec=ABU, alpha=1))
+    if garis:
+        for nilai, label, warna, gaya in garis:
+            ax.axvline(nilai, color=warna, ls=gaya, lw=2, label=label, zorder=3)
+        ax.legend(loc="upper right")
     ax.set_title(judul)
     ax.set_xlabel(label_x)
-    ax.set_ylabel("Frekuensi (jumlah responden)")
-    ax.set_ylim(0, ymax)
-    ax.legend(loc="upper right")
+    ax.set_ylabel("Frekuensi")
+    ax.set_ylim(0, max(jumlah) * (1.3 if garis else 1.15))
     if sumbu_jam_ticks is not None:
         sumbu_jam(ax, sumbu_jam_ticks)
     else:
         sumbu_koma(ax, "x")
     ax.grid(axis="x", visible=False)
-    fig.text(0.99, 0.005, CATATAN_KELAS, ha="right", va="bottom", fontsize=7.5, color="#555")
     simpan(fig, nama_file)
 
 
+def garis_pemusatan(data):
+    """Garis rata-rata, median, dan modus. Nilai yang sama digabung dalam satu garis."""
+    nilai = [("Rata-rata", data.mean(), 4), ("Median", data.median(), 2), ("Modus", data.mode().iloc[0], 2)]
+    warna = {"Rata-rata": (MERAH, "--"), "Median": (HIJAU, "-."), "Modus": (UNGU, ":")}
+    hasil, sudah = [], []
+    for nama, v, d in nilai:
+        if any(np.isclose(v, u) for u in sudah):
+            continue
+        nama_sama = [n for n, u, _ in nilai if np.isclose(u, v)]
+        hasil.append((v, f"{' = '.join(nama_sama)} = {koma(v, d)}", *warna[nama]))
+        sudah.append(v)
+    return hasil
+
+
 # ---------------------------------------------------------------------------
-# 6. Gambar 5 - Kurva distribusi-t selang kepercayaan rata-rata (df = 56)
+# 5. Gambar 5 - Kurva distribusi-t selang kepercayaan rata-rata (df = 56)
 # ---------------------------------------------------------------------------
-def panel_ci_rata2(ax, mean, se, ci90, ci95, e90, e95, judul, label_x, acuan=None, label_waktu=False):
+def panel_ci_rata2(ax, mean, se, ci90, ci95, judul, label_x, acuan=None):
     df = LAPORAN["n"] - 1
     t_grid = np.linspace(-4, 4, 800)
     x = mean + t_grid * se
     y = stats.t.pdf(t_grid, df) / se
-    ax.plot(x, y, color="black", lw=1.8)
-    # area 95% (biru muda) dan 90% (oranye), seperti referensi
+    ax.plot(x, y, color="black", lw=1.6)
     m95 = (x >= ci95[0]) & (x <= ci95[1])
     m90 = (x >= ci90[0]) & (x <= ci90[1])
-    ax.fill_between(x[m95], y[m95], color=BIRU_MUDA, alpha=0.9,
-                    label=f"CI 95% ({koma(ci95[0], 3)} ; {koma(ci95[1], 3)}), e = {koma(e95, 3)}")
-    ax.fill_between(x[m90], y[m90], color=ORANYE, alpha=0.85,
-                    label=f"CI 90% ({koma(ci90[0], 3)} ; {koma(ci90[1], 3)}), e = {koma(e90, 3)}")
-    ax.axvline(mean, color="black", ls="--", lw=1.5, label=f"Rata-rata sampel = {koma(mean, 4)} (SE = {koma(se, 4)})")
-    for b in ci95:
-        ax.axvline(b, color=BIRU_TUA, ls=":", lw=1.3)
-    for b in ci90:
-        ax.axvline(b, color="#D35400", ls="-.", lw=1.3)
+    ax.fill_between(x[m95], y[m95], color=BIRU_MUDA, label=f"CI 95%: {koma(ci95[0], 3)} – {koma(ci95[1], 3)}")
+    ax.fill_between(x[m90], y[m90], color=ORANYE, label=f"CI 90%: {koma(ci90[0], 3)} – {koma(ci90[1], 3)}")
+    ax.axvline(mean, color="black", ls="--", lw=1.3, label=f"x̄ = {koma(mean, 4)}")
     if acuan is not None:
-        ax.axvline(acuan[0], color=MERAH, lw=2.2, label=acuan[1])
-        ax.annotate("Batas atas CI 95%\nmasih di bawah 7 jam",
-                    xy=(ci95[1], y.max() * 0.2), xytext=(acuan[0] - 0.015, y.max() * 0.62),
-                    fontsize=9, color=MERAH, ha="right", zorder=10,
-                    bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=MERAH, alpha=0.95),
-                    arrowprops=dict(arrowstyle="->", color=MERAH))
-    if label_waktu:
-        ax.text(0.02, 0.97,
-                f"CI 90%: pukul {label_jam(ci90[0])} – {label_jam(ci90[1])}\n"
-                f"CI 95%: pukul {label_jam(ci95[0])} – {label_jam(ci95[1])}",
-                transform=ax.transAxes, va="top", fontsize=9,
-                bbox=dict(boxstyle="round", fc="white", ec=ABU))
+        ax.axvline(acuan[0], color=MERAH, lw=2, label=acuan[1])
     ax.set_title(judul, fontsize=11.5)
     ax.set_xlabel(label_x)
     ax.set_ylabel("Densitas")
-    ax.set_ylim(0, y.max() * 1.25)
+    ax.set_ylim(0, y.max() * 1.3)
     sumbu_koma(ax)
-    ax.legend(loc="upper right", fontsize=8.3)
+    ax.legend(loc="upper right", fontsize=8.5)
 
 
 def gambar_ci_rata2(df):
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5.5))
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
     panel_ci_rata2(axes[0], df["X"].mean(), LAPORAN["SE_X"], LAPORAN["CI_X_90"], LAPORAN["CI_X_95"],
-                   LAPORAN["e_X_90"], LAPORAN["e_X_95"],
-                   "(a) Rata-rata Jam Awal Tidur (μX)", "Rata-rata jam awal tidur (skala desimal)",
-                   label_waktu=True)
+                   "(a) Rata-rata jam awal tidur (μX)", "Jam awal tidur (skala desimal)")
     panel_ci_rata2(axes[1], df["Y"].mean(), LAPORAN["SE_Y"], LAPORAN["CI_Y_90"], LAPORAN["CI_Y_95"],
-                   LAPORAN["e_Y_90"], LAPORAN["e_Y_95"],
-                   "(b) Rata-rata Durasi Tidur (μY)", "Rata-rata durasi tidur (jam)",
-                   acuan=(LAPORAN["mu0"], "Standar tidur ideal = 7,0 jam"))
+                   "(b) Rata-rata durasi tidur (μY)", "Durasi tidur (jam)",
+                   acuan=(LAPORAN["mu0"], "μ₀ = 7,0 jam"))
     axes[1].set_xlim(df["Y"].mean() - 4 * LAPORAN["SE_Y"], 7.15)
-    fig.suptitle("Kurva Distribusi-t Selang Kepercayaan Rata-Rata (df = 56)", fontsize=14, fontweight="bold")
+    fig.suptitle("Kurva Distribusi-t Selang Kepercayaan Rata-Rata (df = 56)", fontsize=13, fontweight="bold")
     simpan(fig, "gambar_05_kurva_t_selang_kepercayaan_rata2.png")
 
 
 # ---------------------------------------------------------------------------
-# 7. Gambar 6 - Kurva chi-kuadrat selang kepercayaan variansi (df = 56)
+# 6. Gambar 6 - Kurva chi-kuadrat selang kepercayaan variansi (df = 56)
 # ---------------------------------------------------------------------------
 def gambar_ci_variansi():
     df = LAPORAN["n"] - 1
@@ -332,70 +276,41 @@ def gambar_ci_variansi():
     y = stats.chi2.pdf(x, df)
     (b95, a95), (b90, a90) = LAPORAN["chi_95"], LAPORAN["chi_90"]
 
-    fig, ax = plt.subplots(figsize=(10, 5.8))
-    ax.plot(x, y, color="black", lw=1.8)
+    fig, ax = plt.subplots(figsize=(9, 5))
+    ax.plot(x, y, color="black", lw=1.6)
     m95, m90 = (x >= b95) & (x <= a95), (x >= b90) & (x <= a90)
-    ax.fill_between(x[m95], y[m95], color=BIRU_MUDA, alpha=0.9,
-                    label=f"Daerah 95% (χ² {koma(b95, 3)} – {koma(a95, 3)})")
-    ax.fill_between(x[m90], y[m90], color=ORANYE, alpha=0.85,
-                    label=f"Daerah 90% (χ² {koma(b90, 3)} – {koma(a90, 3)})")
-    for nilai, warna, gaya in [(b95, BIRU_TUA, ":"), (a95, BIRU_TUA, ":"), (b90, "#D35400", "-."), (a90, "#D35400", "-.")]:
-        ax.axvline(nilai, color=warna, ls=gaya, lw=1.3)
-    # label titik kritis
-    ymax = y.max()
-    ax.text(b95, ymax * 1.05, koma(b95, 3), ha="right", fontsize=8.5, color=BIRU_TUA)
-    ax.text(b90, ymax * 1.12, koma(b90, 3), ha="left", fontsize=8.5, color="#D35400")
-    ax.text(a90, ymax * 1.12, koma(a90, 3), ha="right", fontsize=8.5, color="#D35400")
-    ax.text(a95, ymax * 1.05, koma(a95, 3), ha="left", fontsize=8.5, color=BIRU_TUA)
-
-    # kotak hasil selang kepercayaan variansi
-    hasil = ("Hasil selang kepercayaan variansi populasi:\n"
-             f"Durasi tidur (σ²Y), (n−1)s² = 94,518\n"
-             f"   90%: {koma(LAPORAN['CIvar_Y_90'][0], 3)} < σ²Y < {koma(LAPORAN['CIvar_Y_90'][1], 3)}\n"
-             f"   95%: {koma(LAPORAN['CIvar_Y_95'][0], 3)} < σ²Y < {koma(LAPORAN['CIvar_Y_95'][1], 3)}\n"
-             f"Jam awal tidur (σ²X), (n−1)s² = 134,182\n"
-             f"   90%: {koma(LAPORAN['CIvar_X_90'][0], 3)} < σ²X < {koma(LAPORAN['CIvar_X_90'][1], 3)}\n"
-             f"   95%: {koma(LAPORAN['CIvar_X_95'][0], 3)} < σ²X < {koma(LAPORAN['CIvar_X_95'][1], 3)}")
-    ax.text(0.985, 0.70, hasil, transform=ax.transAxes, ha="right", va="top", fontsize=9, family="DejaVu Sans Mono",
-            multialignment="left",
-            bbox=dict(boxstyle="round,pad=0.5", fc="white", ec=ABU))
+    ax.fill_between(x[m95], y[m95], color=BIRU_MUDA, label=f"95%: χ² = {koma(b95, 3)} dan {koma(a95, 3)}")
+    ax.fill_between(x[m90], y[m90], color=ORANYE, label=f"90%: χ² = {koma(b90, 3)} dan {koma(a90, 3)}")
     ax.set_title("Kurva Distribusi Chi-Kuadrat Selang Kepercayaan Variansi (df = 56)")
-    ax.set_xlabel("Nilai Chi-Kuadrat (χ²)")
+    ax.set_xlabel("Nilai χ²")
     ax.set_ylabel("Densitas")
-    ax.set_ylim(0, ymax * 1.22)
+    ax.set_ylim(0, y.max() * 1.15)
     sumbu_koma(ax)
-    ax.legend(loc="center right", bbox_to_anchor=(1.0, 0.25))
+    ax.legend(loc="upper right")
     simpan(fig, "gambar_06_kurva_chi_kuadrat_selang_kepercayaan_variansi.png")
 
 
 # ---------------------------------------------------------------------------
-# 8. Gambar 7 - Kurva daerah penolakan H0 uji hipotesis satu sampel
+# 7. Gambar 7 - Kurva daerah penolakan H0 uji hipotesis satu sampel
 # ---------------------------------------------------------------------------
 def panel_uji_t(ax, kritis, judul, dua_arah=False):
     df = LAPORAN["n"] - 1
     t_hit = LAPORAN["t_hitung"]
     x = np.linspace(-4, 4, 800)
     y = stats.t.pdf(x, df)
-    ax.plot(x, y, color="black", lw=1.8)
-    ax.fill_between(x, y, color=BIRU_MUDA, alpha=0.35, label="Daerah penerimaan H₀")
+    ax.plot(x, y, color="black", lw=1.6)
     kiri = x <= -abs(kritis)
-    ax.fill_between(x[kiri], y[kiri], color=MERAH, alpha=0.55, label="Daerah penolakan H₀ (α = 0,05)")
-    ax.axvline(-abs(kritis), color=MERAH, ls=":", lw=1.5)
+    ax.fill_between(x[kiri], y[kiri], color=MERAH, alpha=0.5, label="Daerah penolakan H₀")
     if dua_arah:
         kanan = x >= abs(kritis)
-        ax.fill_between(x[kanan], y[kanan], color=MERAH, alpha=0.55)
-        ax.axvline(abs(kritis), color=MERAH, ls=":", lw=1.5)
-        teks_kritis = f"$t_{{tabel}}$ = ±{koma(abs(kritis), 3)}"
-        ax.text(abs(kritis) + 0.08, 0.30, f"+{koma(abs(kritis), 3)}", color=MERAH, fontsize=9)
+        ax.fill_between(x[kanan], y[kanan], color=MERAH, alpha=0.5)
+        label_kritis = f"$t_{{tabel}}$ = ±{koma(abs(kritis), 3)}"
     else:
-        teks_kritis = f"$t_{{tabel}}$ = {koma(kritis, 3)}"
-    ax.text(-abs(kritis) + 0.08, 0.30, koma(-abs(kritis), 3), color=MERAH, fontsize=9)
-    ax.axvline(t_hit, color=BIRU_TUA, ls="--", lw=2.2, label=f"$t_{{hitung}}$ = {koma(t_hit, 3)}")
-    ax.plot([], [], " ", label=teks_kritis)
-    ax.annotate("$t_{hitung}$ berada di\ndaerah penolakan H₀", xy=(t_hit, stats.t.pdf(t_hit, df)),
-                xytext=(-3.9, 0.17), fontsize=9, color=BIRU_TUA, zorder=10,
-                bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=BIRU_TUA, alpha=0.95),
-                arrowprops=dict(arrowstyle="->", color=BIRU_TUA))
+        label_kritis = f"$t_{{tabel}}$ = {koma(kritis, 3)}"
+    ax.axvline(-abs(kritis), color=MERAH, ls=":", lw=1.3, label=label_kritis)
+    if dua_arah:
+        ax.axvline(abs(kritis), color=MERAH, ls=":", lw=1.3)
+    ax.axvline(t_hit, color=BIRU_TUA, ls="--", lw=2, label=f"$t_{{hitung}}$ = {koma(t_hit, 3)}")
     ax.set_title(judul, fontsize=11.5)
     ax.set_xlabel("Nilai t")
     ax.set_ylabel("Densitas")
@@ -405,148 +320,99 @@ def panel_uji_t(ax, kritis, judul, dua_arah=False):
 
 
 def gambar_uji_hipotesis():
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5.3))
-    panel_uji_t(axes[0], LAPORAN["t_kiri"], "(a) Uji Satu Arah Kiri  H₁: μY < 7,0")
-    panel_uji_t(axes[1], LAPORAN["t_dua"], "(b) Uji Dua Arah  H₁: μY ≠ 7,0", dua_arah=True)
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
+    panel_uji_t(axes[0], LAPORAN["t_kiri"], "(a) Uji satu arah kiri, H₁: μ < 7,0")
+    panel_uji_t(axes[1], LAPORAN["t_dua"], "(b) Uji dua arah, H₁: μ ≠ 7,0", dua_arah=True)
     fig.suptitle("Kurva Daerah Penolakan H₀ pada Uji Hipotesis Satu Sampel ($t_{hitung}$ = −2,490)",
-                 fontsize=14, fontweight="bold")
+                 fontsize=13, fontweight="bold")
     simpan(fig, "gambar_07_kurva_daerah_penolakan_uji_hipotesis.png")
 
 
 # ---------------------------------------------------------------------------
-# 9. Gambar 8 - Kurva distribusi F (v1 = 19, v2 = 36)
+# 8. Gambar 8 - Kurva distribusi F (v1 = 19, v2 = 36)
 # ---------------------------------------------------------------------------
 def gambar_uji_f():
     v1, v2 = LAPORAN["v1"], LAPORAN["v2"]
     f_hit, f05, f01 = LAPORAN["F_hitung"], LAPORAN["F_005"], LAPORAN["F_001"]
-    x = np.linspace(0.001, 4.5, 1000)
-    y = stats.f.pdf(x, v1, v2)
 
-    def gambar_kurva(ax, x, y, lw=1.8):
-        ax.plot(x, y, color="black", lw=lw)
-        ax.fill_between(x[x <= f05], y[x <= f05], color=BIRU_MUDA, alpha=0.35, label="Daerah penerimaan H₀ (α = 0,05)")
-        ax.fill_between(x[x >= f05], y[x >= f05], color=KUNING, alpha=0.8,
-                        label=f"Daerah penolakan α = 0,05 (F > {koma(f05)})")
-        ax.fill_between(x[x >= f01], y[x >= f01], color=ORANYE, alpha=0.9,
-                        label=f"Daerah penolakan α = 0,01 (F > {koma(f01)})")
-        ax.axvline(f05, color="#B7950B", ls=":", lw=1.6, label=f"f₀,₀₂₅(19,36) = {koma(f05)}")
-        ax.axvline(f01, color="#D35400", ls="-.", lw=1.6, label=f"f₀,₀₀₅(19,36) = {koma(f01)}")
-        ax.axvline(f_hit, color=MERAH, ls="--", lw=2.4, label=f"$F_{{hitung}}$ = {koma(f_hit, 3)}")
+    def kurva(ax, x):
+        y = stats.f.pdf(x, v1, v2)
+        ax.plot(x, y, color="black", lw=1.6)
+        ax.fill_between(x[x >= f05], y[x >= f05], color=KUNING, label=f"Daerah penolakan α = 0,05 (F > {koma(f05)})")
+        ax.fill_between(x[x >= f01], y[x >= f01], color=ORANYE, label=f"Daerah penolakan α = 0,01 (F > {koma(f01)})")
+        ax.axvline(f_hit, color=MERAH, ls="--", lw=2, label=f"$F_{{hitung}}$ = {koma(f_hit, 3)}")
         ax.set_xlabel("Nilai F")
         ax.set_ylabel("Densitas")
+        ax.set_ylim(0, y.max() * 1.12)
         sumbu_koma(ax)
 
-    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(14, 5.8), gridspec_kw={"width_ratios": [1.5, 1]})
-
-    # (a) kurva F lengkap
-    gambar_kurva(ax, x, y)
-    ax.set_ylim(0, y.max() * 1.15)
-    ax.set_title("(a) Kurva distribusi-F lengkap", fontsize=11.5)
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(13, 4.8), gridspec_kw={"width_ratios": [1.4, 1]})
+    kurva(ax, np.linspace(0.001, 4.5, 1000))
+    ax.set_title("(a) Kurva lengkap", fontsize=11.5)
     ax.legend(loc="upper right", fontsize=8.5)
-    info = (f"Kelompok 1 (X < 24,00): n₁ = {LAPORAN['n1']}, s₁² = {koma(LAPORAN['s2_1'], 4)}\n"
-            f"Kelompok 2 (X ≥ 24,00): n₂ = {LAPORAN['n2']}, s₂² = {koma(LAPORAN['s2_2'], 4)}\n"
-            f"Pembilang: Kelompok 2 (v = 19); penyebut: Kelompok 1 (v = 36)\n"
-            f"F = s₂² / s₁² = {koma(LAPORAN['s2_2'], 4)} / {koma(LAPORAN['s2_1'], 4)} = {koma(f_hit, 3)}")
-    ax.text(0.985, 0.55, info, transform=ax.transAxes, ha="right", va="top", fontsize=9, zorder=10,
-            multialignment="left", bbox=dict(boxstyle="round,pad=0.5", fc="white", ec=ABU))
-
-    # (b) perbesaran ekor kanan agar daerah tolak yang tipis terlihat jelas
-    xe = np.linspace(1.8, 4.5, 600)
-    ye = stats.f.pdf(xe, v1, v2)
-    gambar_kurva(ax2, xe, ye)
+    kurva(ax2, np.linspace(1.8, 4.5, 600))
     ax2.set_xlim(1.8, 4.5)
-    ax2.set_ylim(0, ye.max() * 1.1)
-    ax2.set_title("(b) Perbesaran ekor kanan (F ≥ 1,8)", fontsize=11.5)
-    ax2.annotate("$F_{hitung}$ melewati kedua\nnilai kritis, maka H₀ ditolak",
-                 xy=(f_hit, stats.f.pdf(f_hit, v1, v2)), xytext=(3.55, ye.max() * 0.55), fontsize=9.5,
-                 color=MERAH, ha="center", zorder=10,
-                 bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=MERAH, alpha=0.95),
-                 arrowprops=dict(arrowstyle="->", color=MERAH))
-
+    ax2.set_title("(b) Perbesaran ekor kanan", fontsize=11.5)
     fig.suptitle("Kurva Distribusi-F (v₁ = 19, v₂ = 36) dan Posisi $F_{hitung}$ = 3,701",
-                 fontsize=14, fontweight="bold")
+                 fontsize=13, fontweight="bold")
     simpan(fig, "gambar_08_kurva_distribusi_f.png")
 
 
 # ---------------------------------------------------------------------------
-# 10. Gambar 9 - Scatter plot dan garis regresi linier
+# 9. Gambar 9 - Scatter plot dan garis regresi linier
 # ---------------------------------------------------------------------------
 def gambar_regresi(df):
     a, b = LAPORAN["a"], LAPORAN["b"]
-    # beberapa responden punya pasangan (X, Y) yang sama -> ukuran titik = jumlah responden
+    # pasangan (X, Y) yang sama digabung, ukuran titik = jumlah responden
     hitung = df.groupby(["X", "Y"]).size().reset_index(name="jumlah")
 
-    fig, ax = plt.subplots(figsize=(10.5, 6.3))
-    ax.axvspan(24, 28.4, color=ABU, alpha=0.07)
-    ax.axvline(24, color=ABU, ls="--", lw=1.2)
-    ax.text(24.05, 10.45, "Tengah malam (24,00)\nKelompok 2", fontsize=8.5, color="#555", va="top")
-    ax.text(23.95, 10.45, "Kelompok 1", fontsize=8.5, color="#555", va="top", ha="right")
-
-    ax.scatter(hitung["X"], hitung["Y"], s=hitung["jumlah"] * 55, color=BIRU, alpha=0.8,
-               edgecolor="white", linewidth=1.2, zorder=3, label="Data sampel (n = 57)")
-    # garis regresi: utuh di dalam rentang data, putus-putus di luar rentang (ekstrapolasi)
+    fig, ax = plt.subplots(figsize=(9, 5.5))
+    ax.scatter(hitung["X"], hitung["Y"], s=hitung["jumlah"] * 45, color=BIRU, alpha=0.8,
+               edgecolor="white", linewidth=1, zorder=3, label="Data responden (n = 57), titik besar = beberapa responden")
     x_dalam = np.linspace(df["X"].min(), df["X"].max(), 100)
     x_luar = np.linspace(df["X"].max(), LAPORAN["X_ekstra"], 50)
-    ax.plot(x_dalam, a + b * x_dalam, color=MERAH, lw=2.3, zorder=4,
-            label=f"Ŷ = {koma(a, 3)} − {koma(abs(b), 3)}X")
-    ax.plot(x_luar, a + b * x_luar, color=MERAH, lw=2, ls="--", zorder=4)
-    ax.axhline(LAPORAN["mu0"], color=HIJAU, ls=":", lw=1.4, label="Standar tidur ideal 7 jam")
-
-    # titik prediksi interpolasi & ekstrapolasi (angka dari laporan)
-    ax.scatter([LAPORAN["X_interp"]], [LAPORAN["Y_interp"]], marker="D", s=90, color=HIJAU,
-               edgecolor="black", zorder=5, label=f"Interpolasi (X = 23,00; Ŷ = {koma(LAPORAN['Y_interp'], 3)} jam)")
-    ax.scatter([LAPORAN["X_ekstra"]], [LAPORAN["Y_ekstra"]], marker="s", s=90, color=UNGU,
-               edgecolor="black", zorder=5, label=f"Ekstrapolasi (X = 28,00; Ŷ = {koma(LAPORAN['Y_ekstra'], 3)} jam)")
-
-    # sorot responden dengan durasi tidur 2,5 jam (nilai minimum)
-    for _, row in df[df["Y"] == df["Y"].min()].iterrows():
-        ax.annotate("2,5 jam", xy=(row["X"], row["Y"]), xytext=(row["X"] + 0.25, row["Y"] - 0.45),
-                    fontsize=8.5, color="#555", arrowprops=dict(arrowstyle="-", color="#999"))
-
-    info = (f"r = {koma(LAPORAN['r'], 3)}\n"
-            f"R² = {koma(LAPORAN['R2'], 1)}%\n"
-            f"$t_{{hitung}}$ slope = {koma(LAPORAN['t_slope'], 3)} (df = 55)\n"
-            f"|$t_{{hitung}}$| > $t_{{0,025;55}}$ = {koma(LAPORAN['t_slope_kritis'], 3)}, maka H₀ ditolak")
-    ax.text(0.015, 0.035, info, transform=ax.transAxes, fontsize=9.5, va="bottom",
-            bbox=dict(boxstyle="round,pad=0.5", fc="white", ec=ABU))
+    ax.plot(x_dalam, a + b * x_dalam, color=MERAH, lw=2, zorder=4,
+            label=f"Ŷ = {koma(a, 3)} − {koma(abs(b), 3)}X   (r = {koma(LAPORAN['r'], 3)}, R² = {koma(LAPORAN['R2'], 1)}%)")
+    ax.plot(x_luar, a + b * x_luar, color=MERAH, lw=1.6, ls="--", zorder=4)
+    ax.scatter([LAPORAN["X_interp"]], [LAPORAN["Y_interp"]], marker="D", s=60, color=HIJAU, zorder=5,
+               label=f"Interpolasi: X = 23,00, Ŷ = {koma(LAPORAN['Y_interp'], 3)}")
+    ax.scatter([LAPORAN["X_ekstra"]], [LAPORAN["Y_ekstra"]], marker="s", s=60, color=UNGU, zorder=5,
+               label=f"Ekstrapolasi: X = 28,00, Ŷ = {koma(LAPORAN['Y_ekstra'], 3)}")
     ax.set_title("Scatter Plot dan Garis Regresi Linier\nHubungan Jam Mulai Tidur terhadap Durasi Tidur")
-    ax.set_xlabel("Jam Awal Tidur / X (skala desimal, jam dinding di dalam kurung)")
-    ax.set_ylabel("Durasi Tidur Harian / Y (jam)")
+    ax.set_xlabel("Jam awal tidur, X (skala desimal)")
+    ax.set_ylabel("Durasi tidur harian, Y (jam)")
     sumbu_jam(ax, [21, 22, 23, 24, 25, 26, 27, 28])
     sumbu_koma(ax, "y")
     ax.set_xlim(20.6, 28.4)
-    ax.set_ylim(1.8, 10.6)
+    ax.set_ylim(1.8, 10.2)
     leg = ax.legend(loc="upper right", fontsize=8.5)
-    leg.legend_handles[0]._sizes = [55]
-    ax.text(1.0, -0.20, "Ukuran titik sebanding dengan jumlah responden pada pasangan (X, Y) yang sama.",
-            transform=ax.transAxes, ha="right", fontsize=8, color="#555")
+    leg.legend_handles[0]._sizes = [45]
     simpan(fig, "gambar_09_scatter_plot_garis_regresi.png")
 
 
 # ---------------------------------------------------------------------------
-# 11. Main
+# 10. Main
 # ---------------------------------------------------------------------------
 def main():
     df = baca_data(FILE_DATA)
     cek_konsistensi(df)
 
     jam_ticks = [21, 22, 23, 24, 25, 26, 27]
-    bins_x = np.arange(21, 28, 1)      # 21-22, 22-23, ..., 26-27 (lebar 1 jam)
-    bins_y = np.arange(2, 10, 1)       # 2-3, 3-4, ..., 8-9 (lebar 1 jam)
+    bins_x = np.arange(21, 28, 1)   # kelas selebar 1 jam: 21-22, ..., 26-27
+    bins_y = np.arange(2, 10, 1)    # kelas selebar 1 jam: 2-3, ..., 8-9
+    label_x = "Jam awal tidur (skala desimal)"
+    label_y = "Durasi tidur harian (jam)"
 
     print("Membuat gambar:")
-    histogram_sederhana(df["X"], bins_x, "Histogram Distribusi Data Jam Awal Tidur (X)", "Jam awal tidur (skala desimal, jam dinding di dalam kurung)",
-                        "gambar_01_histogram_jam_awal_tidur.png", sumbu_jam_ticks=jam_ticks)
-    histogram_sederhana(df["Y"], bins_y, "Histogram Distribusi Data Durasi Tidur Harian (Y)", "Durasi tidur harian (jam)",
-                        "gambar_02_histogram_durasi_tidur.png")
-    histogram_deskriptif(df["X"], bins_x, "Histogram Distribusi Waktu Mulai Tidur Malam",
-                         "Jam awal tidur (skala desimal, jam dinding di dalam kurung)", "jam",
-                         "gambar_03_histogram_deskriptif_jam_awal_tidur.png",
-                         garis_acuan=(24, "Tengah malam (24,00)"), sumbu_jam_ticks=jam_ticks)
-    histogram_deskriptif(df["Y"], bins_y, "Histogram Distribusi Durasi Tidur Harian",
-                         "Durasi tidur harian (jam)", "jam",
-                         "gambar_04_histogram_deskriptif_durasi_tidur.png",
-                         garis_acuan=(LAPORAN["mu0"], "Standar tidur ideal 7,0 jam"))
+    histogram(df["X"], bins_x, "Histogram Distribusi Data Jam Awal Tidur (X)", label_x,
+              "gambar_01_histogram_jam_awal_tidur.png", sumbu_jam_ticks=jam_ticks)
+    histogram(df["Y"], bins_y, "Histogram Distribusi Data Durasi Tidur Harian (Y)", label_y,
+              "gambar_02_histogram_durasi_tidur.png")
+    histogram(df["X"], bins_x, "Histogram Distribusi Waktu Mulai Tidur Malam", label_x,
+              "gambar_03_histogram_deskriptif_jam_awal_tidur.png", sumbu_jam_ticks=jam_ticks,
+              garis=garis_pemusatan(df["X"]))
+    histogram(df["Y"], bins_y, "Histogram Distribusi Durasi Tidur Harian", label_y,
+              "gambar_04_histogram_deskriptif_durasi_tidur.png", garis=garis_pemusatan(df["Y"]))
     gambar_ci_rata2(df)
     gambar_ci_variansi()
     gambar_uji_hipotesis()

@@ -79,7 +79,7 @@ Sebagian besar responden memiliki durasi tidur antara 6 hingga 8 jam per hari, y
 
 **Alasan pemilihan grafik**
 
-Grafik ini menampilkan histogram yang sama dengan Gambar 1 dan menambahkan garis rata-rata, median, modus, serta rentang rata-rata ± simpangan baku. Dengan demikian, hasil perhitungan pada Tabel 3.1.1 dan subbab 3.1.1 dapat dilihat langsung posisinya pada sebaran data.
+Grafik ini menampilkan histogram yang sama dengan Gambar 1 dan menambahkan garis rata-rata, median, dan modus. Dengan demikian, hasil perhitungan pada Tabel 3.1.1 dan subbab 3.1.1 dapat dilihat langsung posisinya pada sebaran data.
 
 **Interpretasi**
 
@@ -95,7 +95,7 @@ Nilai modus (22,00) lebih kecil daripada median (23,00), dan median lebih kecil 
 
 **Alasan pemilihan grafik**
 
-Grafik ini menghubungkan hasil perhitungan pada subbab 3.1.2 (rata-rata 6,5714 jam dan simpangan baku 1,2992 jam) dengan bentuk sebaran data, serta menampilkan standar tidur ideal 7 jam sebagai garis pembanding.
+Grafik ini menghubungkan hasil perhitungan pada subbab 3.1.2 (rata-rata 6,5714 jam dan simpangan baku 1,2992 jam) dengan bentuk sebaran data.
 
 **Interpretasi**
 
@@ -115,7 +115,7 @@ Karena simpangan baku populasi (σ) tidak diketahui, selang kepercayaan rata-rat
 
 **Interpretasi**
 
-Pada tingkat kepercayaan 95%, rata-rata durasi tidur populasi diperkirakan berada pada rentang 6,226 hingga 6,916 jam, sedangkan rata-rata jam mulai tidur populasi berada pada rentang pukul 22:55 hingga 23:45. Garis standar tidur ideal 7 jam berada di luar selang kepercayaan durasi tidur, karena batas atas selang kepercayaan 95% (6,916 jam) masih lebih kecil daripada 7,0 jam. Hasil ini menjadi petunjuk awal bahwa rata-rata durasi tidur populasi memang berada di bawah standar, dan petunjuk tersebut dibuktikan melalui uji hipotesis pada Gambar 7.
+Pada tingkat kepercayaan 95%, rata-rata durasi tidur populasi diperkirakan berada pada rentang 6,226 hingga 6,916 jam, sedangkan rata-rata jam mulai tidur populasi berada pada rentang pukul 22:55 hingga 23:45. Garis μ₀ = 7,0 jam berada di luar selang kepercayaan durasi tidur, karena batas atas selang kepercayaan 95% (6,916 jam) masih lebih kecil daripada 7,0 jam. Hasil ini menjadi petunjuk awal bahwa rata-rata durasi tidur populasi memang berada di bawah standar, dan petunjuk tersebut dibuktikan melalui uji hipotesis pada Gambar 7.
 
 Selang kepercayaan 95% selalu lebih lebar daripada selang kepercayaan 90%. Pada durasi tidur, margin galat bertambah dari 0,288 jam menjadi 0,345 jam. Hal ini wajar karena tingkat keyakinan yang lebih tinggi memerlukan rentang perkiraan yang lebih lebar. Walaupun demikian, kedua selang tetap tergolong sempit, yaitu kurang dari 21 menit ke masing-masing arah, karena galat bakunya kecil (SE = 0,1721).
 
@@ -183,6 +183,6 @@ Scatter plot merupakan grafik yang paling tepat untuk melihat hubungan antara du
 
 Garis regresi Ŷ = 17,789 − 0,481X bergerak menurun dari kiri ke kanan. Artinya, semakin larut seseorang mulai tidur, semakin singkat durasi tidurnya. Setiap penundaan waktu mulai tidur selama 1 jam diperkirakan mengurangi durasi tidur sebesar 0,481 jam atau sekitar 28,9 menit. Pengaruh ini signifikan secara statistik (t hitung = −5,183), tetapi titik-titik data masih cukup tersebar di sekitar garis regresi.
 
-Nilai r = −0,573 dan R² = 32,8% menunjukkan bahwa jam mulai tidur menjelaskan sekitar sepertiga keragaman durasi tidur responden. Penyebaran data paling terlihat pada pukul 00:00, karena tujuh responden yang mulai tidur pada jam yang sama memiliki durasi tidur yang sangat berbeda, yaitu dari 2,5 jam hingga 9 jam. Bagian kanan grafik (area abu-abu atau Kelompok 2) juga terlihat lebih menyebar dibandingkan bagian kiri. Pola ini sesuai dengan hasil uji F pada Gambar 8.
+Nilai r = −0,573 dan R² = 32,8% menunjukkan bahwa jam mulai tidur menjelaskan sekitar sepertiga keragaman durasi tidur responden. Penyebaran data paling terlihat pada pukul 00:00, karena tujuh responden yang mulai tidur pada jam yang sama memiliki durasi tidur yang sangat berbeda, yaitu dari 2,5 jam hingga 9 jam. Bagian kanan grafik, yaitu responden yang mulai tidur pukul 00:00 atau lebih (Kelompok 2), juga terlihat lebih menyebar dibandingkan bagian kiri. Pola ini sesuai dengan hasil uji F pada Gambar 8.
 
-Titik interpolasi pada pukul 23:00 (6,726 jam) sudah berada di bawah garis 7 jam. Artinya, responden yang mulai tidur di sekitar rata-rata jam tidur sampel diperkirakan belum mencapai durasi tidur ideal. Titik ekstrapolasi pada pukul 04:00 (4,321 jam) digambarkan dengan garis putus-putus karena berada di luar rentang data (21,00 hingga 27,00), sehingga hasil prediksinya perlu ditafsirkan dengan hati-hati.
+Hasil interpolasi pada pukul 23:00 (6,726 jam) sudah kurang dari 7 jam. Artinya, responden yang mulai tidur di sekitar rata-rata jam tidur sampel diperkirakan belum mencapai durasi tidur ideal. Titik ekstrapolasi pada pukul 04:00 (4,321 jam) digambarkan dengan garis putus-putus karena berada di luar rentang data (21,00 hingga 27,00), sehingga hasil prediksinya perlu ditafsirkan dengan hati-hati.
